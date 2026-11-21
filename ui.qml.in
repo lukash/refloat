@@ -3051,13 +3051,13 @@ Item {
             property real initialX
             property real lastScale
 
-            onPinchStarted: {
+            onPinchStarted: (pinch) => {
                 initialPlotWindow = plotCanvas.window;
                 initialX = plotMouse.plotX(pinch.center);
                 plotMover.grab();
             }
 
-            onPinchUpdated: {
+            onPinchUpdated: (pinch) => {
                 plotMover.move(initialX - plotMouse.plotX(pinch.center), pinch.scale != lastScale);
                 plotMover.zoom(initialPlotWindow / pinch.scale, plotMouse.plotX(pinch.center));
                 lastScale = pinch.scale;
@@ -3101,7 +3101,7 @@ Item {
                     plotMover.flick();
                 }
 
-                onWheel: {
+                onWheel: (wheel) => {
                     if (!plotMover.grabbed) {
                         plotMover.grab();
                     }
@@ -3109,7 +3109,7 @@ Item {
                     plotMover.zoomAnimated(Math.max(0.75, 1 + wheel.angleDelta.y / 120 * 0.25), plotX(wheel));
                 }
 
-                onPressed: {
+                onPressed: (mouse) => {
                     menu.visible = false;
 
                     initialX = plotX(mouse);
@@ -3126,7 +3126,7 @@ Item {
                     plotMover.grab();
                 }
 
-                onPositionChanged: {
+                onPositionChanged: (mouse) => {
                     if (cancelAction) {
                         return;
                     }
@@ -3165,7 +3165,7 @@ Item {
                     release();
                 }
 
-                onPressAndHold: {
+                onPressAndHold: (mouse) => {
                     if (cancelAction) {
                         return;
                     }
