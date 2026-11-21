@@ -1495,7 +1495,7 @@ Item {
         function onUpdate() {
             triggerAutoRestore();
             // force recalculation of dependent variables
-            tunes = tunes;
+            tunes = Object.assign({}, tunes);
         }
 
         property alias fullBackup: tuneStorage.fullBackup
@@ -1708,8 +1708,8 @@ Item {
             tuneStorage.setValue(id, JSON.stringify(convertToOldFormat(tune)));
 
             tunes[slot] = tune;
-            // workaround needed so that the change is written through to the storage
-            tunes = tunes;
+            // assign a copy so that dependent bindings get updated
+            tunes = Object.assign({}, tunes);
         }
 
         function loadTune(slot) {
@@ -1726,8 +1726,8 @@ Item {
         function eraseTune(slot) {
             tuneStorage.setValue(tuneId(slot), "");
             tunes[slot] = null;
-            // workaround needed so that the change is written through to the storage
-            tunes = tunes;
+            // assign a copy so that dependent bindings get updated
+            tunes = Object.assign({}, tunes);
         }
 
         function slotEmpty(slot) {
