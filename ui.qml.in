@@ -5336,7 +5336,7 @@ Item {
 
     BaseDialog {
         id: newPackageVersionDialog
-        parent: ApplicationWindow.overlay
+        parent: Overlay.overlay
 
         title: "New Package Version"
         standardButtons: Dialog.Ok | Dialog.Abort
@@ -5511,7 +5511,7 @@ Item {
 
     BaseDialog {
         id: convertTuneDialog
-        parent: ApplicationWindow.overlay
+        parent: Overlay.overlay
 
         title: "Convert Tune"
         standardButtons: Dialog.Ok | Dialog.Cancel
@@ -6176,7 +6176,7 @@ Item {
 
     BaseDialog {
         id: applyConfigDialog
-        parent: ApplicationWindow.overlay
+        parent: Overlay.overlay
 
         title: isTune ? "Apply Tune" : "Restore Config"
 
