@@ -3612,13 +3612,13 @@ Item {
 
             onPinchStarted: {
                 initialPlotWindow = plotCanvas.window;
-                initialX = plotMouse.x(pinch.center);
+                initialX = plotMouse.plotX(pinch.center);
                 plotMover.grab();
             }
 
             onPinchUpdated: {
-                plotMover.move(initialX - plotMouse.x(pinch.center), pinch.scale != lastScale);
-                plotMover.zoom(initialPlotWindow / pinch.scale, plotMouse.x(pinch.center));
+                plotMover.move(initialX - plotMouse.plotX(pinch.center), pinch.scale != lastScale);
+                plotMover.zoom(initialPlotWindow / pinch.scale, plotMouse.plotX(pinch.center));
                 lastScale = pinch.scale;
             }
 
@@ -3641,12 +3641,12 @@ Item {
 
                 property real snap: 20
 
-                function x(obj) {
+                function plotX(obj) {
                     return obj.x - plotCanvas.padding;
                 }
 
                 function dist2d(event) {
-                    var dx = initialX - x(event);
+                    var dx = initialX - plotX(event);
                     var dy = initialY - event.y;
                     return Math.sqrt(dx * dx + dy * dy);
                 }
@@ -3665,13 +3665,13 @@ Item {
                         plotMover.grab();
                     }
 
-                    plotMover.zoomAnimated(Math.max(0.75, 1 + wheel.angleDelta.y / 120 * 0.25), x(wheel));
+                    plotMover.zoomAnimated(Math.max(0.75, 1 + wheel.angleDelta.y / 120 * 0.25), plotX(wheel));
                 }
 
                 onPressed: {
                     hideMenu();
 
-                    initialX = x(mouse);
+                    initialX = plotX(mouse);
                     initialY = mouse.y;
 
                     var cursorPos = plotCanvas.getCursorPosIfCan();
@@ -3690,10 +3690,10 @@ Item {
                         return;
                     }
 
-                    var d = initialX - x(mouse);
+                    var d = initialX - plotX(mouse);
                     if (holdCursor) {
                         if (moveCursor) {
-                            plotCanvas.spawnCursorCoord(x(mouse));
+                            plotCanvas.spawnCursorCoord(plotX(mouse));
                         } else {
                             var yd = initialY - mouse.y;
                             var dist = Math.sqrt(yd * yd + d * d);
@@ -3732,7 +3732,7 @@ Item {
                     if (!moving && (dist2d(mouse) < snap || !holdCursor)) {
                         holdCursor = true;
                         moveCursor = true;
-                        plotCanvas.spawnCursorCoord(x(mouse));
+                        plotCanvas.spawnCursorCoord(plotX(mouse));
                     }
                 }
             }
