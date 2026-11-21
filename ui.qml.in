@@ -6993,7 +6993,6 @@ Item {
 
                                     font.pixelSize: fontSizeSmall
                                     visible: preferences.showTuneDiffCount && tuneDiff > 0
-                                    horizontalAlignment: Text.AlignHRight
                                     text: tuneDiff
                                 }
                             }
