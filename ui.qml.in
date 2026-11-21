@@ -2830,7 +2830,9 @@ Item {
                 add(i);
             }
             if (mmChanged) {
-                minMaxes = mm;
+                // assign a copy, Qt 6.10+ doesn't emit a change signal when
+                // a var property is assigned the object it already holds
+                minMaxes = Object.assign({}, mm);
             }
 
             sampleNr = data.length;
@@ -3573,7 +3575,7 @@ Item {
                         }
 
                         onMoved: {
-                            var cs = plot.plotData.customScaling;
+                            var cs = Object.assign({}, plot.plotData.customScaling);
                             cs[scalingPanel.seriesKey] = realValue;
                             plot.plotData.customScaling = cs;
                             plot.plotData.calculateRanges();
@@ -3589,7 +3591,7 @@ Item {
                         markerText: "A"
 
                         onClicked: {
-                            var cs = plot.plotData.customScaling;
+                            var cs = Object.assign({}, plot.plotData.customScaling);
                             if (checked) {
                                 delete cs[scalingPanel.seriesKey];
                             } else {
