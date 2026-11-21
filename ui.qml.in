@@ -20,7 +20,6 @@ import Qt.labs.settings 1.0
 import QtQuick 2.15
 import QtQuick.Controls 2.15
 import QtQuick.Layouts 1.15
-import QtQuick.Dialogs 1.3 as Dl
 import QtQuick.Window 2.2
 import QtGraphicalEffects 1.15
 
@@ -4202,82 +4201,82 @@ Item {
         }
     }
 
-    Dl.FileDialog {
-        id: jsonSaveDialog
-        title: "Choose a file to save"
-        nameFilters: ["JSON (*.json)"]
-        selectExisting: false
-
-        property string jsonData
-
-        function show(data) {
-            if (!Utility.requestFilePermission()) {
-                VescIf.emitMessageDialog(
-                            "File Permissions",
-                            "Unable to request file system permission.",
-                            false, false);
-                return;
-            }
-
-            jsonData = JSON.stringify(data, null, 4);
-            open();
-        }
-
-        onAccepted: {
-            var fUrl = fileUrl.toString();
-            if (!fUrl.toLowerCase().endsWith(".json")) {
-                fUrl += ".json";
-            }
-
-            var request = new XMLHttpRequest();
-            request.open("PUT", fUrl, false);
-            request.send(jsonData);
-
-            if (request.status === 0) {
-                VescIf.emitStatusMessage("File saved", true);
-            } else {
-                VescIf.emitStatusMessage("Save failed: %1".arg(request.status), false);
-            }
-        }
-    }
-
-    Dl.FileDialog {
-        id: jsonLoadDialog
-        title: "Choose a file to load"
-        nameFilters: ["JSON (*.json)"]
-        selectExisting: true
-
-        function show() {
-            if (!Utility.requestFilePermission()) {
-                VescIf.emitMessageDialog(
-                            "File Permissions",
-                            "Unable to request file system permission.",
-                            false, false);
-                return;
-            }
-
-            applyConfigDialog.open();
-            open();
-        }
-
-        onAccepted: {
-            var fUrl = fileUrl.toString();
-
-            var request = new XMLHttpRequest();
-            request.open("GET", fUrl, false);
-            request.send(null);
-
-            if (request.status === 200) {
-                applyConfigDialog.set(JSON.parse(request.responseText));
-            } else {
-                VescIf.emitStatusMessage("Opening file failed: %1".arg(request.status), false);
-            }
-        }
-
-        onRejected: {
-            applyConfigDialog.close();
-        }
-    }
+//    Dl.FileDialog {
+//        id: jsonSaveDialog
+//        title: "Choose a file to save"
+//        nameFilters: ["JSON (*.json)"]
+//        selectExisting: false
+//
+//        property string jsonData
+//
+//        function show(data) {
+//            if (!Utility.requestFilePermission()) {
+//                VescIf.emitMessageDialog(
+//                            "File Permissions",
+//                            "Unable to request file system permission.",
+//                            false, false);
+//                return;
+//            }
+//
+//            jsonData = JSON.stringify(data, null, 4);
+//            open();
+//        }
+//
+//        onAccepted: {
+//            var fUrl = fileUrl.toString();
+//            if (!fUrl.toLowerCase().endsWith(".json")) {
+//                fUrl += ".json";
+//            }
+//
+//            var request = new XMLHttpRequest();
+//            request.open("PUT", fUrl, false);
+//            request.send(jsonData);
+//
+//            if (request.status === 0) {
+//                VescIf.emitStatusMessage("File saved", true);
+//            } else {
+//                VescIf.emitStatusMessage("Save failed: %1".arg(request.status), false);
+//            }
+//        }
+//    }
+//
+//    Dl.FileDialog {
+//        id: jsonLoadDialog
+//        title: "Choose a file to load"
+//        nameFilters: ["JSON (*.json)"]
+//        selectExisting: true
+//
+//        function show() {
+//            if (!Utility.requestFilePermission()) {
+//                VescIf.emitMessageDialog(
+//                            "File Permissions",
+//                            "Unable to request file system permission.",
+//                            false, false);
+//                return;
+//            }
+//
+//            applyConfigDialog.open();
+//            open();
+//        }
+//
+//        onAccepted: {
+//            var fUrl = fileUrl.toString();
+//
+//            var request = new XMLHttpRequest();
+//            request.open("GET", fUrl, false);
+//            request.send(null);
+//
+//            if (request.status === 200) {
+//                applyConfigDialog.set(JSON.parse(request.responseText));
+//            } else {
+//                VescIf.emitStatusMessage("Opening file failed: %1".arg(request.status), false);
+//            }
+//        }
+//
+//        onRejected: {
+//            applyConfigDialog.close();
+//        }
+//    }
 
     BaseDialog {
         id: settingsDialog
