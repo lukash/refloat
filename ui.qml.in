@@ -3209,8 +3209,6 @@ Item {
         function init(ticksPerSec) {
             ticksPerSecond = ticksPerSec;
             reset();
-            // solves updating the plot (series) menu when the series in plotData have changed
-            plotData = plotData;
         }
 
         function reset() {
