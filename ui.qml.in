@@ -4753,7 +4753,7 @@ Item {
 
     BaseDialog {
         id: newPackageVersionDialog
-        parent: ApplicationWindow.overlay
+        parent: Overlay.overlay
 
         title: "New Package Version"
         standardButtons: Dialog.Ok | Dialog.Abort
@@ -5478,7 +5478,7 @@ Item {
 
     BaseDialog {
         id: applyConfigDialog
-        parent: ApplicationWindow.overlay
+        parent: Overlay.overlay
 
         title: isTune ? "Apply Tune" : "Restore Config"
 
