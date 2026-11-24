@@ -1497,12 +1497,25 @@ Item {
             return createTune("Full Backup", "", config);
         }
 
+        // Converts a value read from tuneStorage to plain JS objects. Objects
+        // stored in Settings are read back as Qt wrappers on Qt 6, in which
+        // lists aren't arrays (Array.isArray() returns false).
+        function parseStored(value) {
+            if (typeof value === "string") {
+                return JSON.parse(value);
+            }
+            return JSON.parse(JSON.stringify(value));
+        }
+
         function loadBackup(name) {
             var backup = tuneStorage.value(name);
             if (!backup) {
                 return null;
             }
 
+            backup = parseStored(backup);
+            // dates come back as ISO strings, which Qt.formatDateTime() shows in UTC
+            backup.date = new Date(backup.date);
             return migrateTune(convertFromOldFormat(backup));
         }
 
@@ -1592,10 +1605,7 @@ Item {
         function loadTune(slot) {
             var tune = tuneStorage.value(tuneId(slot));
             if (tune) {
-                if (typeof tune === "string") {
-                    tune = JSON.parse(tune);
-                }
-                return migrateTune(convertFromOldFormat(tune));
+                return migrateTune(convertFromOldFormat(parseStored(tune)));
             }
             return null;
         }
@@ -1618,11 +1628,7 @@ Item {
 
         function loadTuneArchive() {
             if (tuneStorage.tuneArchive) {
-                if (typeof tuneStorage.tuneArchive === "string") {
-                    return JSON.parse(tuneStorage.tuneArchive);
-                } else {
-                    return tuneStorage.tuneArchive;
-                }
+                return parseStored(tuneStorage.tuneArchive);
             }
             return null;
         }
