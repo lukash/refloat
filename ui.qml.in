@@ -5515,6 +5515,8 @@ Item {
 
         function show(tune, ratio, acceptAction) {
             convertTuneDialog.tune = tune;
+            // the tune may have been converted in place since last shown
+            convertTuneDialog.tuneChanged();
             convertTuneDialog.ratio = ratio;
             convertTuneDialog.acceptAction = acceptAction;
             open();
@@ -6211,6 +6213,8 @@ Item {
 
         function set(cfg) {
             config = cfg;
+            // cfg can be the same object modified in place
+            configChanged();
         }
 
         onApplied: {
