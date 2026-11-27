@@ -1397,8 +1397,6 @@ Item {
 
             property var tuneArchive
             property var tuneArchiveDownloadDate
-
-            property var fullBackup
         }
 
         property var tunes: {
@@ -1517,30 +1515,7 @@ Item {
             tunes = Object.assign({}, tunes);
         }
 
-        property alias fullBackup: tuneStorage.fullBackup
-
-        function convertToOldFormat(tune) {
-            if (Array.isArray(tune.settings)) {
-                return tune;
-            }
-
-            var res = Object.assign({}, tune);
-            // underscore-prefixed members are transient and aren't stored
-            for (let key in res) {
-                if (key.startsWith("_")) {
-                    delete res[key];
-                }
-            }
-            res.settings = [];
-            for (let [name, value] of Object.entries(tune.settings)) {
-                res.settings.push({
-                    "name": name,
-                    "value": value,
-                    "type": packageConfig.getParamType(name)
-                });
-            }
-            return res;
-        }
+        property var fullBackup
 
         function convertFromOldFormat(tune) {
             if (!Array.isArray(tune.settings)) {
@@ -1631,9 +1606,9 @@ Item {
             return createTune("Full Backup", "", config);
         }
 
-        // Converts a value read from tuneStorage to plain JS objects. Objects
-        // stored in Settings are read back as Qt wrappers on Qt 6, in which
-        // lists aren't arrays (Array.isArray() returns false).
+        // Converts a value read from tuneStorage to plain JS objects. Backups
+        // used to be stored as objects, which are read back as Qt wrappers on
+        // Qt 6, in which lists aren't arrays (Array.isArray() returns false).
         function parseStored(value) {
             if (typeof value === "string") {
                 return JSON.parse(value);
@@ -1641,20 +1616,28 @@ Item {
             return JSON.parse(JSON.stringify(value));
         }
 
-        function loadBackup(name) {
-            var backup = tuneStorage.value(name);
-            if (!backup) {
+        // Loads a tune or a backup
+        function loadConfig(key) {
+            var config = tuneStorage.value(key);
+            if (!config) {
                 return null;
             }
 
-            backup = parseStored(backup);
+            config = parseStored(config);
             // dates come back as ISO strings, which Qt.formatDateTime() shows in UTC
-            backup.date = new Date(backup.date);
-            return migrateTune(convertFromOldFormat(backup));
+            config.date = new Date(config.date);
+            return migrateTune(convertFromOldFormat(config));
         }
 
-        function saveBackup(name, backup) {
-            tuneStorage.setValue(name, convertToOldFormat(backup));
+        function saveConfig(key, config) {
+            var stored = Object.assign({}, config);
+            // underscore-prefixed members are transient and aren't stored
+            for (let member in stored) {
+                if (member.startsWith("_")) {
+                    delete stored[member];
+                }
+            }
+            tuneStorage.setValue(key, JSON.stringify(stored));
         }
 
         function globalBackup() {
@@ -1662,11 +1645,12 @@ Item {
             if (!backup) {
                 return;
             }
+            saveConfig("fullBackup", backup);
             fullBackup = backup;
         }
 
         function globalRestore() {
-            var backup = loadBackup("fullBackup");
+            var backup = loadConfig("fullBackup");
             if (!backup) {
                 return;
             }
@@ -1678,12 +1662,12 @@ Item {
             if (!backup) {
                 return;
             }
-            saveBackup("backup_" + board.getId(), backup);
+            saveConfig("backup_" + board.getId(), backup);
             idBackupFinished(backup);
         }
 
         function idRestore() {
-            var backup = loadBackup("backup_" + board.getId());
+            var backup = loadConfig("backup_" + board.getId());
             if (!backup) {
                 return;
             }
@@ -1696,12 +1680,12 @@ Item {
                 return;
             }
 
-            saveBackup("auto_backup_" + board.getId(), backup);
+            saveConfig("auto_backup_" + board.getId(), backup);
             autoBackupFinished(backup);
         }
 
         function autoRestore() {
-            var backup = loadBackup("auto_backup_" + board.getId());
+            var backup = loadConfig("auto_backup_" + board.getId());
             if (!backup) {
                 return;
             }
@@ -1714,7 +1698,7 @@ Item {
             }
 
             if (packageConfig.isDefault()) {
-                var backup = loadBackup("auto_backup_" + board.getId());
+                var backup = loadConfig("auto_backup_" + board.getId());
                 if (!backup) {
                     print("Refloat: No automatic backup to restore.");
                 } else if (packageConfig.diffConfig(backup).differs.length === 0) {
@@ -1730,14 +1714,12 @@ Item {
         }
 
         function saveTune(slot, tune) {
-            var id = tuneId(slot);
-
             // settings migrated on load are recorded under the current package on save
             if (tune._migrated) {
                 updatePackageDataInTune(tune);
             }
 
-            tuneStorage.setValue(id, JSON.stringify(convertToOldFormat(tune)));
+            saveConfig(tuneId(slot), tune);
 
             tunes[slot] = tune;
             // assign a copy so that dependent bindings get updated
@@ -1745,11 +1727,7 @@ Item {
         }
 
         function loadTune(slot) {
-            var tune = tuneStorage.value(tuneId(slot));
-            if (tune) {
-                return migrateTune(convertFromOldFormat(parseStored(tune)));
-            }
-            return null;
+            return loadConfig(tuneId(slot));
         }
 
         function eraseTune(slot) {
@@ -1828,14 +1806,15 @@ Item {
         }
 
         Component.onCompleted: {
-            var idBackup = loadBackup("backup_" + board.getId());
+            var idBackup = loadConfig("backup_" + board.getId());
             if (idBackup) {
                 idBackupFinished(idBackup);
             }
-            var autoBackup = loadBackup("auto_backup_" + board.getId());
+            var autoBackup = loadConfig("auto_backup_" + board.getId());
             if (autoBackup) {
                 autoBackupFinished(autoBackup);
             }
+            fullBackup = loadConfig("fullBackup");
         }
     }
 
@@ -5428,7 +5407,7 @@ Item {
                 Layout.fillWidth: true
 
                 visible: editTuneDialog.tune
-                text: "Last saved: %1".arg(Qt.formatDateTime(new Date(editTuneDialog.tuneAttr("date"))));
+                text: editTuneDialog.tune ? "Last saved: %1".arg(Qt.formatDateTime(editTuneDialog.tune.date)) : ""
             }
 
             RowLayout {
@@ -6176,7 +6155,7 @@ Item {
         property real convertRatio: 0
 
         property var name: config ? config.name : "(Unknown)"
-        property var date: config && config.date ? Qt.formatDateTime(new Date(config.date)) : ""
+        property var date: config && config.date ? Qt.formatDateTime(config.date) : ""
         property var pkg: config && config.package ? "%1 %2".arg(config.package.name).arg(config.package.version) : ""
         property var description: config && config.description ? config.description : ""
         property var diff: config ? packageConfig.diffConfig(config).differs : []
