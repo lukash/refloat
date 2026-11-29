@@ -335,6 +335,11 @@ Item {
             return pkgConfig && pkgConfig.getReference ? pkgConfig.getReference() : null;
         }
 
+        // The config to read values from, pkgConfig is a compat fallback for VESC Tool 7.00 and earlier
+        function boardConfig() {
+            return reference() || pkgConfig;
+        }
+
         function configWritten() {
             unsetDefault();
             // VESC Tool versions tracking unwritten changes would count the
@@ -362,7 +367,7 @@ Item {
         function isDefault() {
             if (!checkConfig()) return null;
 
-            return pkgConfig.getParamBool("meta.is_default");
+            return boardConfig().getParamBool("meta.is_default");
         }
 
         // We unset the is_default flag on every config write. Once we write
@@ -382,18 +387,19 @@ Item {
         }
 
         function getParamValue(name) {
-            if (pkgConfig.isParamDouble(name)) {
-                return pkgConfig.getParamDouble(name);
-            } else if (pkgConfig.isParamInt(name)) {
-                return pkgConfig.getParamInt(name);
-            } else if (pkgConfig.isParamEnum(name)) {
-                return pkgConfig.getParamEnum(name);
-            } else if (pkgConfig.isParamBool(name)) {
-                return pkgConfig.getParamBool(name);
-            } else if (pkgConfig.isParamQString(name)) {
-                return pkgConfig.getParamQString(name);
-            } else if (pkgConfig.isParamBitfield(name)) {
-                return pkgConfig.getParamInt(name);
+            var config = boardConfig();
+            if (config.isParamDouble(name)) {
+                return config.getParamDouble(name);
+            } else if (config.isParamInt(name)) {
+                return config.getParamInt(name);
+            } else if (config.isParamEnum(name)) {
+                return config.getParamEnum(name);
+            } else if (config.isParamBool(name)) {
+                return config.getParamBool(name);
+            } else if (config.isParamQString(name)) {
+                return config.getParamQString(name);
+            } else if (config.isParamBitfield(name)) {
+                return config.getParamInt(name);
             }
 
             return null;
