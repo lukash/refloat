@@ -281,16 +281,24 @@ Item {
         target: VescIf
 
         property ConfigParams pkgConfig: VescIf.customConfig(0);
+        property bool loadReadPending: false
 
         signal update
 
         property Connections commandsConns: Connections {
             target: vescCommands
 
-            // isDefault means a read of the default config, it's undefined on
-            // VESC Tool versions that don't tell those apart.
+            // isDefault means a read of the default config. VESC Tool versions
+            // without it can't tell those apart, there only the read requested
+            // with customConfigLoadDone counts.
             function onCustomConfigRx(confId, data, isDefault) {
-                if (confId === 0 && isDefault === false) {
+                if (confId !== 0) {
+                    return;
+                }
+
+                var loadRead = packageConfig.loadReadPending;
+                packageConfig.loadReadPending = false;
+                if (isDefault === false || (isDefault === undefined && loadRead)) {
                     // VESC Tool's handler deserializes the config after this one
                     Qt.callLater(packageConfig.update);
                 }
@@ -310,6 +318,7 @@ Item {
         // The config values arrive later, with the read requested before this
         function onCustomConfigLoadDone() {
             pkgConfig = VescIf.customConfig(0);
+            loadReadPending = true;
         }
 
         function configWritten() {
