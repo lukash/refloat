@@ -321,13 +321,27 @@ Item {
             loadReadPending = true;
         }
 
+        // The UI can be created after the config was read
+        Component.onCompleted: {
+            if (reference()) {
+                // the handlers may depend on other components completing
+                Qt.callLater(update);
+            }
+        }
+
+        // The config as last read from or written to the board, null before
+        // that and on VESC Tool versions not tracking unwritten changes
+        function reference() {
+            return pkgConfig && pkgConfig.getReference ? pkgConfig.getReference() : null;
+        }
+
         function configWritten() {
             unsetDefault();
             // VESC Tool versions tracking unwritten changes would count the
             // flag as one, its reference holds the config as it was written
-            var reference = pkgConfig && pkgConfig.getReference ? pkgConfig.getReference() : null;
-            if (reference) {
-                reference.updateParamBool("meta.is_default", false);
+            var ref = reference();
+            if (ref) {
+                ref.updateParamBool("meta.is_default", false);
             }
             update();
         }
