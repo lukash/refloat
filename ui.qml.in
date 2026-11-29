@@ -315,38 +315,22 @@ Item {
 
         property ConfigParams pkgConfig: VescIf.customConfig(0);
 
-        property bool updateDue: false
         signal update
 
-        property Connections pkgConns: Connections {
-            target: packageConfig.pkgConfig
-
-            function onParamChangedDouble(src, name, newParam) {
-                packageConfig.pendingUpdate();
-            }
-
-            function onParamChangedInt(src, name, newParam) {
-                packageConfig.pendingUpdate();
-            }
-
-            function onParamChangedEnum(src, name, newParam) {
-                packageConfig.pendingUpdate();
-            }
-
-            function onParamChangedQString(src, name, newParam) {
-                packageConfig.pendingUpdate();
-            }
-
-            function onParamChangedBool(src, name, newParam) {
-                packageConfig.pendingUpdate();
-            }
-        }
-
-        // The board acknowledges every config write, from this UI as well as
-        // from the VESC Tool config pages
         property Connections commandsConns: Connections {
             target: vescCommands
 
+            // isDefault means a read of the default config, it's undefined on
+            // VESC Tool versions that don't tell those apart.
+            function onCustomConfigRx(confId, data, isDefault) {
+                if (confId === 0 && isDefault === false) {
+                    // VESC Tool's handler deserializes the config after this one
+                    Qt.callLater(packageConfig.update);
+                }
+            }
+
+            // The board acknowledges every config write, from this UI as well
+            // as from the VESC Tool config pages
             function onCustomConfigAckReceived(confId) {
                 if (confId === 0) {
                     // QML handlers run before C++ ones, VESC Tool's stores the
@@ -356,72 +340,12 @@ Item {
             }
         }
 
-        // There is no reliable signal for when the whole config changes,
-        // instead, we hook onto property changes and run a timer for a short
-        // while before we fire off the actual update() signal
-        property Timer updateTimer: Timer {
-            id: updateTimer
-            interval: 100
-
-            onTriggered: {
-                packageConfig.fireDueUpdate();
-            }
-        }
-
-        property Timer dueTimer: Timer {
-            id: dueTimer
-            interval: 2000
-
-            onTriggered: {
-                packageConfig.fireDueUpdate();
-            }
-        }
-
-        function pendingUpdate() {
-            updateTimer.restart();
-        }
-
-        function armDueUpdate() {
-            updateDue = true;
-            dueTimer.restart();
-        }
-
-        function disarmDueUpdate() {
-            updateDue = false;
-            dueTimer.stop();
-        }
-
-        function fireDueUpdate() {
-            if (updateDue) {
-                updateDue = false;
-                update();
-            }
-        }
-
+        // The config values arrive later, with the read requested before this
         function onCustomConfigLoadDone() {
             pkgConfig = VescIf.customConfig(0);
-
-            // Config was just loaded and...
-            if (isDefault()) {
-                // ... it's default, fire a delayed update based on the config values changing
-                //
-                // Config being the default one here doesn't necessarily mean
-                // the actual package config has been reset, this sometimes
-                // triggers with the config being default at this point, but
-                // the config is updated later (and there is no signal sent on
-                // that event).
-                //
-                // We delay the actual check / update until a bit later when
-                // the actual data is loaded.
-                armDueUpdate();
-            } else {
-                // ... it's not default, trigger the update signal right away
-                update();
-            }
         }
 
         function configWritten() {
-            disarmDueUpdate();
             unsetDefault();
             // VESC Tool versions tracking unwritten changes would count the
             // flag as one, its reference holds the config as it was written
