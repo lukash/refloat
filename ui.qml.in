@@ -356,12 +356,34 @@ Item {
             return !!pkgConfig;
         }
 
-        function writeConfig() {
+        // Writes the board's config with the changes, unwritten changes made
+        // elsewhere stay unwritten where VESC Tool tracks them
+        function writeConfig(changes) {
             if (!checkConfig()) return;
 
+            changes = changes || {};
+            var ref = reference();
+            var unwritten = [];
+            if (ref) {
+                for (let name of pkgConfig.getChangedParams()) {
+                    // the flag is cleared on write
+                    if (name !== "meta.is_default") {
+                        unwritten.push([name, pkgConfig.getParamCopy(name)]);
+                        pkgConfig.updateParamFromOther(name, ref.getParamCopy(name), null);
+                    }
+                }
+            }
+
+            for (let [name, value] of Object.entries(changes)) {
+                setParamValue(name, value);
+            }
             unsetDefault();
             // update() follows from the write acknowledgement
             vescCommands.customConfigSet(0, pkgConfig);
+
+            for (let [name, param] of unwritten) {
+                pkgConfig.updateParamFromOther(name, param, null);
+            }
         }
 
         function isDefault() {
@@ -380,10 +402,7 @@ Item {
         }
 
         function setDisabled(disabled) {
-            if (!checkConfig()) return;
-
-            pkgConfig.updateParamBool("disabled", disabled);
-            writeConfig();
+            writeConfig({"disabled": disabled});
         }
 
         function getParamValue(name) {
@@ -500,23 +519,23 @@ Item {
                 return;
             }
 
-            for (let [key, value] of Object.entries(config.settings)) {
-                if (pkgConfig.isParamDouble(key)) {
-                    pkgConfig.updateParamDouble(key, value);
-                } else if (pkgConfig.isParamInt(key)) {
-                    pkgConfig.updateParamInt(key, value);
-                } else if (pkgConfig.isParamBool(key)) {
-                    pkgConfig.updateParamBool(key, value);
-                } else if (pkgConfig.isParamEnum(key)) {
-                    pkgConfig.updateParamEnum(key, value);
-                } else if (pkgConfig.isParamQString(key)) {
-                    pkgConfig.updateParamString(key, value);
-                } else if (pkgConfig.isParamBitfield(key)) {
-                    pkgConfig.updateParamInt(key, value);
-                }
-            }
+            writeConfig(config.settings);
+        }
 
-            writeConfig();
+        function setParamValue(name, value) {
+            if (pkgConfig.isParamDouble(name)) {
+                pkgConfig.updateParamDouble(name, value);
+            } else if (pkgConfig.isParamInt(name)) {
+                pkgConfig.updateParamInt(name, value);
+            } else if (pkgConfig.isParamBool(name)) {
+                pkgConfig.updateParamBool(name, value);
+            } else if (pkgConfig.isParamEnum(name)) {
+                pkgConfig.updateParamEnum(name, value);
+            } else if (pkgConfig.isParamQString(name)) {
+                pkgConfig.updateParamString(name, value);
+            } else if (pkgConfig.isParamBitfield(name)) {
+                pkgConfig.updateParamInt(name, value);
+            }
         }
 
         function diffConfig(other) {
