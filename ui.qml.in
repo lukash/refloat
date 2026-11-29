@@ -558,16 +558,6 @@ Item {
                 "otherMissing": otherMissing,
             }
         }
-
-        // TODO don't do this...
-        function setInputTiltRemoteType(type) {
-            if (!checkConfig()) return;
-
-            if (pkgConfig.getParamEnum("inputtilt_remote_type", 0) != 1) {
-                pkgConfig.updateParamEnum("inputtilt_remote_type", 1);
-                writeConfig();
-            }
-        }
     }
 
     Connections {
