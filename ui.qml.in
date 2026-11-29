@@ -331,9 +331,11 @@ Item {
 
                 var loadRead = packageConfig.loadReadPending;
                 packageConfig.loadReadPending = false;
+                // VESC Tool's handler deserializes the config after this one
                 if (isDefault === false || (isDefault === undefined && loadRead)) {
-                    // VESC Tool's handler deserializes the config after this one
                     Qt.callLater(packageConfig.update);
+                } else if (isDefault === true) {
+                    Qt.callLater(packageConfig.syncDefaultFlag);
                 }
             }
 
@@ -382,6 +384,14 @@ Item {
                 ref.updateParamBool("meta.is_default", false);
             }
             update();
+        }
+
+        // Sync the is_default flag in the working copy with the reference to make it not show in the diff
+        function syncDefaultFlag() {
+            var ref = reference();
+            if (ref) {
+                pkgConfig.updateParamBool("meta.is_default", ref.getParamBool("meta.is_default"));
+            }
         }
 
         function checkConfig() {
