@@ -6143,8 +6143,14 @@ Item {
             convertRatio = tuneManager.torqueConstantRatio();
             applyConfigDiff.reset();
             applyConfigDiff.isTune = isTune;
-            if (!applyConfigDiff.isEmpty && !isTune) {
-                standardButton(Dialog.Apply).text = "Restore";
+            setButtonTexts();
+            open();
+        }
+
+        function setButtonTexts() {
+            var apply = standardButton(Dialog.Apply);
+            if (apply) {
+                apply.text = isTune ? "Apply" : "Restore";
             }
             if (automatic) {
                 // Roles are chosen for correct button ordering on Android:
@@ -6152,7 +6158,6 @@ Item {
                 standardButton(Dialog.Close).text = "Keep Defaults";
                 standardButton(Dialog.Discard).text = "Skip";
             }
-            open();
         }
 
         // workaround: the buttons sometimes wouldn't appear if declared via `standardButtons` only
@@ -6160,6 +6165,8 @@ Item {
             standardButtons: (applyConfigDiff.isEmpty ? 0 : Dialog.Apply)
                 | (applyConfigDialog.automatic ? Dialog.Discard : 0)
                 | Dialog.Close
+
+            onStandardButtonsChanged: applyConfigDialog.setButtonTexts()
         }
 
         function set(cfg) {
