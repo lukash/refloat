@@ -532,7 +532,18 @@ Item {
             writeConfig(config.settings);
         }
 
+        function clampParam(name, value) {
+            if (pkgConfig.isParamDouble(name)) {
+                return Math.min(Math.max(value, pkgConfig.getParamMinDouble(name)), pkgConfig.getParamMaxDouble(name));
+            } else if (pkgConfig.isParamInt(name)) {
+                return Math.min(Math.max(value, pkgConfig.getParamMinInt(name)), pkgConfig.getParamMaxInt(name));
+            }
+
+            return value;
+        }
+
         function setParamValue(name, value) {
+            value = clampParam(name, value);
             if (pkgConfig.isParamDouble(name)) {
                 pkgConfig.updateParamDouble(name, value);
             } else if (pkgConfig.isParamInt(name)) {
@@ -564,7 +575,7 @@ Item {
                             }
 
                             if (otherSettings.hasOwnProperty(paramName)) {
-                                var otherValue = otherSettings[paramName];
+                                var otherValue = clampParam(paramName, otherSettings[paramName]);
                                 if (value !== otherValue) {
                                     differs.push({
                                         "name": paramName,
@@ -1457,7 +1468,7 @@ Item {
                     diff.push({
                         "name": name,
                         "oldValue": tune.settings[name],
-                        "newValue": roundParam(name, tune.settings[name] * ratio)
+                        "newValue": packageConfig.clampParam(name, roundParam(name, tune.settings[name] * ratio))
                     });
                 }
             }
@@ -1466,7 +1477,7 @@ Item {
                     diff.push({
                         "name": name,
                         "oldValue": tune.settings[name],
-                        "newValue": roundParam(name, tune.settings[name] / ratio)
+                        "newValue": packageConfig.clampParam(name, roundParam(name, tune.settings[name] / ratio))
                     });
                 }
             }
