@@ -489,7 +489,7 @@ Item {
                 "tiltback_speed",
             ];
 
-            return !name.startsWith("haptic.") && !name.startsWith("hardware.") && !tuneBlacklist.includes(name);
+            return !name.startsWith("haptic.") && !name.startsWith("hardware.") && !name.startsWith("bms.") && !tuneBlacklist.includes(name);
         }
 
         function fetchConfig(tuneOnly) {
