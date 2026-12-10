@@ -19,7 +19,10 @@
                     })
                     (setq v-min (get-bms-val 'bms-v-cell-min))
                     (setq v-max (get-bms-val 'bms-v-cell-max))
-                } {
+                })
+
+                ; Some BMSes leave the summary at 0/0 while reporting individual cells.
+                (if (and (= v-min 0) (= v-max 0)) {
                     (var num-cells (get-bms-val 'bms-cell-num))
                     (if (> num-cells 0) {
                         (setq v-min (get-bms-val 'bms-v-cell 0))
@@ -32,7 +35,10 @@
                     })
                 })
 
-                (ext-bms v-min v-max temp-min temp-max temp-fet msg-age)
+                ; Don't refresh the push timer for an empty or all-zero sample.
+                (if (not (and (= v-min 0) (= v-max 0))) {
+                    (ext-bms v-min v-max temp-min temp-max temp-fet msg-age)
+                })
             })
         }))
 
