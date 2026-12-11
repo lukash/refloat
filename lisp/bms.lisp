@@ -34,6 +34,8 @@
                         })
                     })
                 })
+                
+                (ext-bms v-min v-max temp-min temp-max temp-fet msg-age)
             })
         }))
 
