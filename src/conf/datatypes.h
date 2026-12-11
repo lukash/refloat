@@ -146,6 +146,10 @@ typedef struct {
 
     bool lights_off_when_lifted;
     bool status_on_front_when_lifted;
+    bool turn_indicators;
+    bool front_turn_indicators;
+    uint8_t turn_detection_threshold;
+    float turn_blink_speed;
 
     LedBar headlights;
     LedBar taillights;

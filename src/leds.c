@@ -86,6 +86,16 @@ static const uint32_t colors[] = {
 #define CONFIRM_COLOR 0x00A040FF
 
 #define CONFIRM_ANIMATION_DURATION 0.8f
+#define TURN_INDICATOR_COLOR 0x00FF9A00
+#define TURN_MIN_SPEED 5.0f  // km/h
+#define TURN_THRESHOLD_MIN 10.0f  // degrees/s
+#define TURN_THRESHOLD_MAX 60.0f  // degrees/s
+#define TURN_RELEASE_RATIO 0.6f
+#define TURN_DEBOUNCE_TIME 0.15f  // seconds
+#define TURN_MIN_SIGNAL_TIME 0.6f  // seconds
+#define TURN_BLINK_PERIOD 0.6f  // seconds
+#define TURN_BLINK_SPEED_MAX 15.0f
+#define TURN_MAX_SAMPLE_INTERVAL 0.12f  // seconds
 
 static uint32_t color_blend(uint32_t color1, uint32_t color2, float blend) {
     if (blend <= 0.0f) {
@@ -216,6 +226,68 @@ static void strip_set_color(
     Leds *leds, const LedStrip *strip, uint32_t color, float brightness, float blend
 ) {
     strip_set_color_range(leds, strip, color, brightness, blend, 0, strip->length);
+}
+
+static void update_turn_signal(Leds *leds, const MotorData *motor, float current_time, float dt) {
+    if (!leds->cfg->turn_indicators || !leds->runtime_status.enabled ||
+        leds->state.state != STATE_RUNNING || leds->state.mode != MODE_NORMAL ||
+        leds->state.charging || leds->state.darkride || leds->state.wheelslip ||
+        !(fabsf(motor->speed) >= TURN_MIN_SPEED)) {
+        leds->turn_last_yaw = NAN;
+        leds->turn_candidate = LED_TURN_NONE;
+        leds->turn_signal = LED_TURN_NONE;
+        return;
+    }
+
+    float last_yaw = leds->turn_last_yaw;
+    float yaw = rad2deg(VESC_IF->imu_get_yaw());
+    leds->turn_last_yaw = yaw;
+    if (!isfinite(last_yaw) || !isfinite(yaw) || dt <= 0.0f || dt > TURN_MAX_SAMPLE_INTERVAL) {
+        leds->turn_candidate = LED_TURN_NONE;
+        leds->turn_signal = LED_TURN_NONE;
+        return;
+    }
+
+    // VESC yaw increases clockwise viewed from above. Swap the board sides when riding backward.
+    float yaw_rate = angle_difference_deg(yaw, last_yaw) / dt;
+    if (motor->erpm < 0.0f) {
+        yaw_rate = -yaw_rate;
+    }
+
+    float threshold =
+        clampf(leds->cfg->turn_detection_threshold, TURN_THRESHOLD_MIN, TURN_THRESHOLD_MAX);
+    LedTurn candidate = LED_TURN_NONE;
+    if (yaw_rate >= threshold) {
+        candidate = LED_TURN_RIGHT;
+    } else if (yaw_rate <= -threshold) {
+        candidate = LED_TURN_LEFT;
+    }
+
+    if (candidate != leds->turn_candidate) {
+        leds->turn_candidate = candidate;
+        leds->turn_candidate_since = current_time;
+    }
+    if (candidate != LED_TURN_NONE && candidate != leds->turn_signal &&
+        current_time - leds->turn_candidate_since >= TURN_DEBOUNCE_TIME) {
+        leds->turn_signal = candidate;
+        leds->turn_signal_start = current_time;
+    }
+
+    if (yaw_rate * leds->turn_signal >= threshold * TURN_RELEASE_RATIO) {
+        leds->turn_signal_last_seen = current_time;
+    } else if (current_time - leds->turn_signal_start >= TURN_MIN_SIGNAL_TIME &&
+               current_time - leds->turn_signal_last_seen >= TURN_DEBOUNCE_TIME) {
+        leds->turn_signal = LED_TURN_NONE;
+    }
+}
+
+static void paint_turn_indicator(
+    Leds *leds, const LedStrip *strip, bool first_half, uint32_t color
+) {
+    uint8_t half = strip->length / 2;
+    uint8_t start = first_half ? 0 : strip->length - half;
+    // Leave an odd strip's center LED in the underlying pattern.
+    strip_set_color_range(leds, strip, color, strip->brightness, 1.0f, start, start + half);
 }
 
 static void anim_fade(Leds *leds, const LedStrip *strip, const LedBar *bar, float time) {
@@ -819,6 +891,13 @@ void leds_init(Leds *leds) {
 
     leds->confirm_animation_start = -10.0f;  // Just so it doesn't trigger right after init
 
+    leds->turn_last_yaw = NAN;
+    leds->turn_candidate = LED_TURN_NONE;
+    leds->turn_candidate_since = 0.0f;
+    leds->turn_signal = LED_TURN_NONE;
+    leds->turn_signal_start = 0.0f;
+    leds->turn_signal_last_seen = 0.0f;
+
     leds->headlights_trans.transition = LED_TRANS_FADE;
     leds->headlights_trans.split = 1.0f;
     leds->dir_trans.transition = LED_TRANS_FADE;
@@ -950,9 +1029,11 @@ void leds_update(
     }
 
     float current_time = VESC_IF->system_time();
+    float dt = current_time - leds->last_updated;
     leds->last_updated = current_time;
     RunState old_state = leds->state.state;
     leds->state = *state;
+    update_turn_signal(leds, motor, current_time, dt);
 
     if (leds->state.state == STATE_STARTUP) {
         return;
@@ -1249,6 +1330,22 @@ void leds_update(
             leds->status_on_front_blend,
             leds->status_on_front_idle_blend
         );
+    }
+
+    if (leds->turn_signal != LED_TURN_NONE) {
+        float speed = clampf(leds->cfg->turn_blink_speed, 0.0f, TURN_BLINK_SPEED_MAX);
+        // Stretch faster cycles so each phase spans at least two frames at the LED refresh rate.
+        float fastest_period = TURN_BLINK_SPEED_MAX * 4.0f / LEDS_REFRESH_RATE;
+        float speed_fraction = fmaxf(speed - 1.0f, 0.0f) / (TURN_BLINK_SPEED_MAX - 1.0f);
+        float period = TURN_BLINK_PERIOD + speed_fraction * (fastest_period - TURN_BLINK_PERIOD);
+        float phase = fmodf((current_time - leds->turn_signal_start) * speed, period);
+        uint32_t color = phase < period / 2 ? TURN_INDICATOR_COLOR : 0;
+        bool right = leds->turn_signal == LED_TURN_RIGHT;
+        // As with the footpad display, the front and rear strips face opposite ways.
+        if (leds->cfg->front_turn_indicators) {
+            paint_turn_indicator(leds, &leds->front_strip, right, color);
+        }
+        paint_turn_indicator(leds, &leds->rear_strip, !right, color);
     }
 
     led_driver_paint(&leds->led_driver);

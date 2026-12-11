@@ -131,6 +131,8 @@ uint32_t rnd(uint32_t seed);
 
 float clampf(float value, float min, float max);
 
+float angle_difference_deg(float angle, float previous_angle);
+
 /**
  * Rate-limits @p value towards @p target by an amount of maximum value of @p step.
  *

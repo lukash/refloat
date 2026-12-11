@@ -60,13 +60,7 @@ void turn_tilt_configure(TurnTilt *tt, const RefloatConfig *config, float freque
 }
 
 void turn_tilt_aggregate(TurnTilt *tt, const IMU *imu, float dt) {
-    float new_change = imu->yaw - tt->last_yaw_angle;
-    if (new_change < -180.0f) {
-        new_change += 360.0f;
-    } else if (new_change > 180.0f) {
-        new_change -= 360.0f;
-    }
-
+    float new_change = angle_difference_deg(imu->yaw, tt->last_yaw_angle);
     tt->last_yaw_angle = imu->yaw;
 
     // limit change to avoid overreactions at low speed

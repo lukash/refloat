@@ -37,3 +37,13 @@ float clampf(float value, float min, float max) {
     const float m = value < min ? min : value;
     return m > max ? max : m;
 }
+
+float angle_difference_deg(float angle, float previous_angle) {
+    float difference = angle - previous_angle;
+    if (difference < -180.0f) {
+        difference += 360.0f;
+    } else if (difference > 180.0f) {
+        difference -= 360.0f;
+    }
+    return difference;
+}
