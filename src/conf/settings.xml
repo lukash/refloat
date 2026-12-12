@@ -2725,6 +2725,57 @@ p, li { white-space: pre-wrap; }
             <cDefine>CFG_DFLT_LEDS_STATUS_ON_FRONT_WHEN_LIFTED</cDefine>
             <valInt>1</valInt>
         </leds.status_on_front_when_lifted>
+        <leds.turn_indicators>
+            <longName>Turn Indicators</longName>
+            <type>5</type>
+            <transmittable>1</transmittable>
+            <description>&lt;p&gt;Flash amber on the turning side during sustained turns while riding. Uses the current strip brightness.&lt;/p&gt;
+&lt;p&gt;If a strip flashes on the wrong side, adjust its Reverse LED Direction setting in Specs.&lt;/p&gt;</description>
+            <cDefine>CFG_DFLT_LEDS_TURN_INDICATORS</cDefine>
+            <valInt>0</valInt>
+        </leds.turn_indicators>
+        <leds.front_turn_indicators>
+            <longName>Front Turn Indicators</longName>
+            <type>5</type>
+            <transmittable>1</transmittable>
+            <description>&lt;p&gt;When Turn Indicators are enabled, flash the front strip along with the rear strip. Turn this off to flash only the rear strip.&lt;/p&gt;</description>
+            <cDefine>CFG_DFLT_LEDS_FRONT_TURN_INDICATORS</cDefine>
+            <valInt>1</valInt>
+        </leds.front_turn_indicators>
+        <leds.turn_detection_threshold>
+            <longName>Turn Detection Threshold</longName>
+            <type>2</type>
+            <transmittable>1</transmittable>
+            <description>&lt;p&gt;How fast the board must change heading to activate the turn indicators. Lower values pick up gentler turns. Higher values require sharper turns at the same speed.&lt;/p&gt;</description>
+            <cDefine>CFG_DFLT_LEDS_TURN_DETECTION_THRESHOLD</cDefine>
+            <editorScale>1</editorScale>
+            <editAsPercentage>0</editAsPercentage>
+            <maxInt>60</maxInt>
+            <minInt>10</minInt>
+            <showDisplay>0</showDisplay>
+            <stepInt>1</stepInt>
+            <valInt>30</valInt>
+            <suffix> °/s</suffix>
+            <vTx>1</vTx>
+        </leds.turn_detection_threshold>
+        <leds.turn_blink_speed>
+            <longName>Blink Speed</longName>
+            <type>1</type>
+            <transmittable>1</transmittable>
+            <description>&lt;p&gt;Turn indicator blink speed. Higher values flash faster, and a value of 0 gives steady amber during a turn.&lt;/p&gt;</description>
+            <cDefine>CFG_DFLT_LEDS_TURN_BLINK_SPEED</cDefine>
+            <editorDecimalsDouble>2</editorDecimalsDouble>
+            <editorScale>1</editorScale>
+            <editAsPercentage>0</editAsPercentage>
+            <maxDouble>15</maxDouble>
+            <minDouble>0</minDouble>
+            <showDisplay>0</showDisplay>
+            <stepDouble>0.5</stepDouble>
+            <valDouble>1</valDouble>
+            <vTxDoubleScale>1000</vTxDoubleScale>
+            <suffix></suffix>
+            <vTx>7</vTx>
+        </leds.turn_blink_speed>
         <leds.front.mode>
             <longName>Front Mode</longName>
             <type>4</type>
@@ -4232,6 +4283,10 @@ p, li { white-space: pre-wrap; }
         <ser>bms.cell_lt_threshold</ser>
         <ser>bms.bms_ht_threshold</ser>
         <ser>meta.is_default</ser>
+        <ser>leds.turn_indicators</ser>
+        <ser>leds.front_turn_indicators</ser>
+        <ser>leds.turn_detection_threshold</ser>
+        <ser>leds.turn_blink_speed</ser>
     </SerOrder>
     <Grouping>
         <group>
@@ -4441,6 +4496,11 @@ p, li { white-space: pre-wrap; }
                     <param>leds.taillights.color1</param>
                     <param>leds.taillights.color2</param>
                     <param>leds.taillights.speed</param>
+                    <param>::sep::Turn Indicators</param>
+                    <param>leds.turn_indicators</param>
+                    <param>leds.front_turn_indicators</param>
+                    <param>leds.turn_detection_threshold</param>
+                    <param>leds.turn_blink_speed</param>
                     <param>::sep::Status</param>
                     <param>leds.status.brightness_headlights_off</param>
                     <param>leds.status.brightness_headlights_on</param>

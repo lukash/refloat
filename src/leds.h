@@ -36,6 +36,12 @@ typedef struct {
     bool headlights_enabled;
 } LedsRuntimeStatus;
 
+typedef enum {
+    LED_TURN_LEFT = -1,
+    LED_TURN_NONE = 0,
+    LED_TURN_RIGHT = 1
+} LedTurn;
+
 typedef struct {
     LedStrip status_strip;
     LedStrip front_strip;
@@ -74,6 +80,13 @@ typedef struct {
     float animation_start;
 
     float confirm_animation_start;
+
+    float turn_last_yaw;  // NAN after reset
+    LedTurn turn_candidate;
+    float turn_candidate_since;
+    LedTurn turn_signal;
+    float turn_signal_start;
+    float turn_signal_last_seen;
 
     TransitionState headlights_trans;
     TransitionState dir_trans;
