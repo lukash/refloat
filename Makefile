@@ -7,7 +7,7 @@ OLDVT ?= 0
 
 all: refloat.vescpkg
 
-refloat.vescpkg: src lisp/package.lisp package_README-gen.md ui.qml
+refloat.vescpkg: src lisp/package.lisp package_README-gen.md ui.qml resources/icon.svg resources/icon_light.svg
 ifeq ($(OLDVT), 1)
 	"$(VESC_TOOL)" --buildPkg "refloat.vescpkg:lisp/package.lisp:ui.qml:0:package_README-gen.md:Refloat"
 else
