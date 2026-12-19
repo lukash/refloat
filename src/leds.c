@@ -789,6 +789,7 @@ void leds_init(Leds *leds) {
     leds->last_updated = 0.0f;
     state_init(&leds->state);
     leds->pitch = 0.0f;
+    leds->roll = 0.0f;
 
     leds->left_sensor = 0.0f;
     leds->right_sensor = 0.0f;
@@ -805,6 +806,7 @@ void leds_init(Leds *leds) {
     leds->status_on_front_idle_blend = 0.0f;
     leds->status_on_front_idle_time = 0.0f;
     leds->board_is_upright = false;
+    leds->board_is_carried = false;
 
     leds->runtime_status.enabled = false;
     leds->runtime_status.headlights_enabled = false;
@@ -971,6 +973,7 @@ void leds_update(
     }
 
     leds->pitch = rad2deg(VESC_IF->imu_get_pitch());
+    leds->roll = rad2deg(VESC_IF->imu_get_roll());
 
     if (fs_state != FS_NONE) {
         leds->status_idle_time = current_time;
@@ -988,6 +991,16 @@ void leds_update(
             front_rear_animation_reset(leds, current_time);
         }
     }
+
+    bool was_carried = leds->board_is_carried;
+    leds->board_is_carried =
+        leds->state.state != STATE_RUNNING && board_carried_update(was_carried, leds->roll);
+    if (was_carried && !leds->board_is_carried && leds->cfg->lights_off_when_lifted) {
+        front_rear_animation_reset(leds, current_time);
+    }
+
+    bool lights_off =
+        leds->cfg->lights_off_when_lifted && (leds->board_is_upright || leds->board_is_carried);
 
     bool status_on_front = leds->cfg->status_on_front_when_lifted &&
         leds->state.state == STATE_READY && leds->board_is_upright;
@@ -1030,7 +1043,7 @@ void leds_update(
     if (status_on_front) {
         rate_limitf(&leds->front_strip.brightness, status_brightness, BR_RATE);
     } else {
-        if (leds->board_is_upright && leds->cfg->lights_off_when_lifted) {
+        if (lights_off) {
             rate_limitf(&leds->front_strip.brightness, 0.0f, BR_RATE);
         } else {
             rate_limitf(&leds->front_strip.brightness, leds->front_bar->brightness, BR_RATE);
@@ -1038,7 +1051,7 @@ void leds_update(
     }
 
     // rear brightness
-    if (leds->board_is_upright && leds->cfg->lights_off_when_lifted) {
+    if (lights_off) {
         rate_limitf(&leds->rear_strip.brightness, 0.0f, BR_RATE);
     } else {
         rate_limitf(&leds->rear_strip.brightness, leds->rear_bar->brightness, BR_RATE);

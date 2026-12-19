@@ -2589,7 +2589,9 @@ static void on_command_received(unsigned char *buffer, unsigned int len) {
     }
     case COMMAND_LCM_POLL: {
         lcm_poll_request(&d->lcm, &buffer[2], len - 2);
-        lcm_poll_response(&d->lcm, &d->state, d->footpad.state, &d->motor, d->imu.pitch);
+        lcm_poll_response(
+            &d->lcm, &d->state, d->footpad.state, &d->motor, d->imu.pitch, d->imu.roll
+        );
         return;
     }
     case COMMAND_LCM_LIGHT_INFO: {

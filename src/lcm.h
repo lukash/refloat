@@ -43,6 +43,7 @@ typedef struct {
     uint8_t brightness_idle;
     uint8_t status_brightness;
     bool lights_off_when_lifted;
+    bool board_is_carried;
 
     char name[MAX_LCM_NAME_LENGTH];
     uint8_t payload[MAX_LCM_PAYLOAD_LENGTH];
@@ -66,7 +67,8 @@ void lcm_poll_response(
     const State *state,
     FootpadSensorState fs_state,
     const MotorData *motor,
-    const float pitch
+    const float pitch,
+    const float roll
 );
 
 /**
