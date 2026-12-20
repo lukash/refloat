@@ -1050,6 +1050,18 @@ static void refloat_thd(void *arg) {
                 d->startup_pitch_tolerance = d->float_conf.startup_pitch_tolerance;
             }
 
+            // Gate both normal and push starts here. can_engage() is also used for running faults.
+            if (d->float_conf.startup_delay_switch_half > 0 &&
+                !state_rearm_ready(
+                    &d->state,
+                    timer_older_ms(
+                        &d->time, d->time.disengage_timer, d->float_conf.startup_delay_switch_half
+                    ),
+                    d->footpad.state == FS_BOTH
+                )) {
+                break;
+            }
+
             // Check for valid startup position and switch state
             if (fabsf(d->imu.balance_pitch) < d->startup_pitch_tolerance &&
                 fabsf(d->imu.roll) < d->float_conf.startup_roll_tolerance && can_engage(d)) {
@@ -1779,6 +1791,7 @@ static void cmd_tune_defaults(Data *d) {
     d->float_conf.tiltback_variable_max = CFG_DFLT_TILTBACK_VARIABLE_MAX;
     d->float_conf.noseangling_speed = CFG_DFLT_NOSEANGLING_SPEED;
     d->float_conf.startup_pushstart_enabled = CFG_DFLT_PUSHSTART_ENABLED;
+    d->float_conf.startup_delay_switch_half = CFG_DFLT_STARTUP_DELAY_SWITCH_HALF;
     d->float_conf.startup_simplestart_enabled = CFG_DFLT_SIMPLESTART_ENABLED;
     d->float_conf.startup_dirtylandings_enabled = CFG_DFLT_DIRTYLANDINGS_ENABLED;
 

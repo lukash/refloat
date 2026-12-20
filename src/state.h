@@ -58,11 +58,18 @@ typedef enum {
     SAT_PB_TEMPERATURE = 12
 } SetpointAdjustmentType;
 
+typedef enum {
+    REARM_INACTIVE,
+    REARM_WAIT_RELEASE,
+    REARM_WAIT_PRESS
+} HalfSwitchRearm;
+
 typedef struct {
     RunState state;
     Mode mode;
     SetpointAdjustmentType sat;
     StopCondition stop_condition;
+    HalfSwitchRearm half_switch_rearm;
     bool charging;
     bool wheelslip;
     bool darkride;
@@ -73,6 +80,9 @@ void state_init(State *state);
 void state_stop(State *state, StopCondition stop_condition);
 
 void state_engage(State *state);
+
+// Call on every READY tick, even when outside the startup angle tolerances.
+bool state_rearm_ready(State *state, bool delay_elapsed, bool both_pressed);
 
 /**
  * Doesn't actually turn off the Flywheel mode, it's being done separately due
