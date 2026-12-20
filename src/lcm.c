@@ -32,6 +32,7 @@ void lcm_init(LcmData *lcm, CfgHwLeds *hw_cfg) {
     lcm->name[0] = '\0';
     lcm->payload_size = 0;
     lcm->lights_off_when_lifted = true;
+    lcm->board_is_carried = false;
 }
 
 void lcm_configure(LcmData *lcm, const Leds *leds) {
@@ -79,7 +80,8 @@ void lcm_poll_response(
     const State *state,
     FootpadSensorState fs_state,
     const MotorData *motor,
-    const float pitch
+    const float pitch,
+    const float roll
 ) {
     static const int bufsize = 20 + MAX_LCM_PAYLOAD_LENGTH;
     uint8_t buffer[bufsize];
@@ -101,8 +103,12 @@ void lcm_poll_response(
         if (state->state == STATE_RUNNING) {
             buffer[ind++] = fminf(100, fabsf(motor->duty_cycle.value * 100));
         } else {
-            // pitch is a value between -180 and +180, so abs(pitch) fits into uint8
-            buffer[ind++] = lcm->lights_off_when_lifted ? fabsf(pitch) : 0;
+            // pitch is a value between -180 and +180, so abs(pitch) fits into uint8.
+            // The LCM only knows this one angle, so when the board is carried on its
+            // side we report it as fully upright (90 deg) to make the LCM cut lights.
+            lcm->board_is_carried = board_carried_update(lcm->board_is_carried, roll);
+            float angle = lcm->board_is_carried ? 90.0f : fabsf(pitch);
+            buffer[ind++] = lcm->lights_off_when_lifted ? angle : 0;
         }
 
         buffer_append_float16(buffer, motor->erpm, 1e0, &ind);

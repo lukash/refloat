@@ -46,6 +46,7 @@ typedef struct {
     float last_updated;
     State state;
     float pitch;
+    float roll;
 
     float left_sensor;
     float right_sensor;
@@ -62,6 +63,7 @@ typedef struct {
     float status_on_front_idle_blend;
     float status_on_front_idle_time;
     bool board_is_upright;
+    bool board_is_carried;
 
     LedsRuntimeStatus runtime_status;
     // represents the state of a given flag being overriden at runtime
@@ -89,6 +91,21 @@ typedef struct {
     uint32_t *led_data;
     LedDriver led_driver;
 } Leds;
+
+// Board carried on its side (e.g. by the handle). Hysteresis keeps walking
+// wobble from toggling the lights. Shared by internal LEDs and the LCM.
+#define CARRIED_ROLL_ON 35.0f
+#define CARRIED_ROLL_OFF 25.0f
+
+static inline bool board_carried_update(bool carried, float roll_deg) {
+    float r = roll_deg < 0.0f ? -roll_deg : roll_deg;
+    if (r > CARRIED_ROLL_ON) {
+        return true;
+    } else if (r < CARRIED_ROLL_OFF) {
+        return false;
+    }
+    return carried;
+}
 
 void leds_init(Leds *leds);
 
