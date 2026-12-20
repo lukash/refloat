@@ -350,6 +350,76 @@ static void anim_rainbow_roll(Leds *leds, const LedStrip *strip, float time) {
     }
 }
 
+// Returns a brightness multiplier in range [0..1] that makes an LED look like it's twinkling.
+// Each LED gets its own pseudo-random period and phase, and each twinkle cycle gets a random
+// peak brightness (or is skipped entirely), so neighboring LEDs don't flash in sync.
+static float twinkle(uint8_t i, float time) {
+    static const float base = 0.15f;
+    static const float rise = 0.15f;
+
+    uint32_t h = rnd(rnd(i + 1) ^ 0x5bd1e995u);
+    float period = 0.8f + (h >> 24) / 255.0f * 1.0f;
+    float phase = ((h >> 16) & 0xFF) / 255.0f;
+
+    float t = time / period + phase;
+    uint32_t cycle = (uint32_t) t;
+    float frac = t - cycle;
+
+    uint32_t ch = rnd(rnd(cycle * 31u + i));
+    // skip ~25% of the cycles to make the twinkling irregular
+    if (((ch >> 16) & 0x3) == 0) {
+        return base;
+    }
+    float peak = 0.35f + 0.4f * (ch >> 24) / 255.0f;
+
+    // quick rise, slower decay
+    float k = frac < rise ? frac / rise : 1.0f - (frac - rise) / (1.0f - rise);
+    k *= k;
+
+    return base + (peak - base) * k;
+}
+
+static void anim_christmas(Leds *leds, const LedStrip *strip, const LedBar *bar, float time) {
+    if (strip->length <= 15) {
+        LedBar xmas_bar = *bar;
+        xmas_bar.color1 = COLOR_RED;
+        xmas_bar.color2 = COLOR_GREEN;
+        anim_knight_rider(leds, strip, &xmas_bar, time);
+        return;
+    }
+
+    static const LedColor pattern[] = {
+        COLOR_GREEN, COLOR_GREEN, COLOR_WHITE_FULL, COLOR_RED, COLOR_RED, COLOR_WHITE_FULL
+    };
+    static const uint8_t pattern_len = sizeof(pattern) / sizeof(pattern[0]);
+
+    // With a remainder of 2, an extra GREEN goes at the start. With a remainder of 1 or 2, an
+    // extra LED goes at the end, repeating the last pattern color (or GREEN if it was WHITE).
+    uint8_t remainder = strip->length % 3;
+    uint8_t start = remainder == 2 ? 1 : 0;
+    uint8_t end = strip->length - (remainder > 0 ? 1 : 0);
+
+    for (uint8_t i = 0; i < strip->length; ++i) {
+        LedColor color;
+        if (i < start) {
+            color = COLOR_GREEN;
+        } else if (i < end) {
+            color = pattern[(i - start) % pattern_len];
+        } else {
+            color = pattern[(end - 1 - start) % pattern_len];
+            if (color == COLOR_WHITE_FULL) {
+                color = COLOR_GREEN;
+            }
+        }
+
+        float brightness = strip->brightness;
+        if (color == COLOR_WHITE_FULL) {
+            brightness *= twinkle(i, time);
+        }
+        led_set_color(leds, strip, i, colors[color], brightness, 1.0f);
+    }
+}
+
 static void led_strip_animate(Leds *leds, const LedStrip *strip, const LedBar *bar, float time) {
     time *= bar->speed;
 
@@ -380,6 +450,9 @@ static void led_strip_animate(Leds *leds, const LedStrip *strip, const LedBar *b
         break;
     case LED_ANIM_RAINBOW_ROLL:
         anim_rainbow_roll(leds, strip, time);
+        break;
+    case LED_ANIM_CHRISTMAS:
+        anim_christmas(leds, strip, bar, time);
         break;
     }
 }
