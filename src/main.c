@@ -377,10 +377,12 @@ static bool check_faults(Data *d) {
                     return true;
                 }
                 // low speed (below 6 x half-fault threshold speed):
-                else if ((d->motor.abs_erpm < d->float_conf.fault_adc_half_erpm * 6) &&
-                         timer_older_ms(
-                             &d->time, d->fault_switch_timer, d->float_conf.fault_delay_switch_half
-                         )) {
+                else if (
+                    (d->motor.abs_erpm < d->float_conf.fault_adc_half_erpm * 6) &&
+                    timer_older_ms(
+                        &d->time, d->fault_switch_timer, d->float_conf.fault_delay_switch_half
+                    )
+                ) {
                     state_stop(&d->state, STOP_SWITCH_FULL);
                     return true;
                 }
@@ -478,17 +480,21 @@ static void calculate_setpoint_target(Data *d) {
         } else {
             d->state.sat = SAT_NONE;
         }
-    } else if (d->float_conf.fault_reversestop_enabled && reverse_stop_active(&d->reverse_stop) &&
-               !d->state.darkride) {
+    } else if (
+        d->float_conf.fault_reversestop_enabled && reverse_stop_active(&d->reverse_stop) &&
+        !d->state.darkride
+    ) {
         d->setpoint_target = reverse_stop_setpoint(&d->reverse_stop);
         d->state.sat = SAT_REVERSESTOP;
-    } else if (d->state.mode != MODE_FLYWHEEL &&
-               // not normal, either wheelslip or wheel getting stuck
-               fabsf(d->motor.acceleration.value) > 10000 &&
-               sign(d->motor.acceleration.value) == d->motor.erpm_sign &&
-               d->motor.duty_cycle.value > 0.3 &&
-               // acceleration can jump a lot at very low speeds
-               d->motor.abs_erpm > 2000) {
+    } else if (
+        d->state.mode != MODE_FLYWHEEL &&
+        // not normal, either wheelslip or wheel getting stuck
+        fabsf(d->motor.acceleration.value) > 10000 &&
+        sign(d->motor.acceleration.value) == d->motor.erpm_sign &&
+        d->motor.duty_cycle.value > 0.3 &&
+        // acceleration can jump a lot at very low speeds
+        d->motor.abs_erpm > 2000
+    ) {
         d->state.wheelslip = true;
         d->state.sat = SAT_NONE;
         timer_refresh(&d->time, &d->wheelslip_timer);
@@ -525,9 +531,11 @@ static void calculate_setpoint_target(Data *d) {
         if (d->state.mode != MODE_FLYWHEEL) {
             d->state.sat = SAT_PB_DUTY;
         }
-    } else if (d->motor.duty_cycle.value > 0.05 &&
-               (d->motor.batt_voltage > d->motor.hv_threshold ||
-                bms_is_fault(&d->bms, BMSF_CELL_OVER_VOLTAGE))) {
+    } else if (
+        d->motor.duty_cycle.value > 0.05 &&
+        (d->motor.batt_voltage > d->motor.hv_threshold ||
+         bms_is_fault(&d->bms, BMSF_CELL_OVER_VOLTAGE))
+    ) {
         if (bms_is_fault(&d->bms, BMSF_CELL_OVER_VOLTAGE)) {
             d->beep_reason = BEEP_CELL_HV;
         } else {
@@ -589,9 +597,10 @@ static void calculate_setpoint_target(Data *d) {
             // The rider has 1 degree Celsius left before we start tilting back
             d->state.sat = SAT_NONE;
         }
-    } else if (bms_is_fault(&d->bms, BMSF_CELL_OVER_TEMP) ||
-               bms_is_fault(&d->bms, BMSF_CELL_UNDER_TEMP) ||
-               bms_is_fault(&d->bms, BMSF_OVER_TEMP)) {
+    } else if (
+        bms_is_fault(&d->bms, BMSF_CELL_OVER_TEMP) || bms_is_fault(&d->bms, BMSF_CELL_UNDER_TEMP) ||
+        bms_is_fault(&d->bms, BMSF_OVER_TEMP)
+    ) {
         // Use the angle from Low-Voltage tiltback, but slower speed from High-Voltage tiltback
         beep_alert(d, 3, true);
         if (bms_is_fault(&d->bms, BMSF_CELL_OVER_TEMP)) {
@@ -607,9 +616,11 @@ static void calculate_setpoint_target(Data *d) {
             d->setpoint_target = -d->float_conf.tiltback_lv_angle;
         }
         d->state.sat = SAT_PB_TEMPERATURE;
-    } else if (d->motor.duty_cycle.value > 0.05 &&
-               (d->motor.batt_voltage < d->motor.lv_threshold ||
-                bms_is_fault(&d->bms, BMSF_CELL_UNDER_VOLTAGE))) {
+    } else if (
+        d->motor.duty_cycle.value > 0.05 &&
+        (d->motor.batt_voltage < d->motor.lv_threshold ||
+         bms_is_fault(&d->bms, BMSF_CELL_UNDER_VOLTAGE))
+    ) {
         beep_alert(d, 3, false);
         if (bms_is_fault(&d->bms, BMSF_CELL_UNDER_VOLTAGE)) {
             d->beep_reason = BEEP_CELL_LV;
@@ -636,8 +647,9 @@ static void calculate_setpoint_target(Data *d) {
             d->state.sat = SAT_NONE;
             d->setpoint_target = 0;
         }
-    } else if (d->float_conf.tiltback_speed > 0.0 &&
-               fabsf(d->motor.speed) > d->float_conf.tiltback_speed) {
+    } else if (
+        d->float_conf.tiltback_speed > 0.0 && fabsf(d->motor.speed) > d->float_conf.tiltback_speed
+    ) {
         if (d->motor.speed > 0) {
             d->setpoint_target = d->float_conf.tiltback_duty_angle;
         } else {
@@ -1003,8 +1015,8 @@ static void refloat_thd(void *arg) {
 
             // alert if cells are out of balance or bms connection failed
             if (bms_is_fault(&d->bms, BMSF_CONNECTION) ||
-                (bms_is_fault(&d->bms, BMSF_CELL_BALANCE) && time_elapsed(&d->time, disengage, 5)
-                )) {
+                (bms_is_fault(&d->bms, BMSF_CELL_BALANCE) &&
+                 time_elapsed(&d->time, disengage, 5))) {
                 if (timer_older(&d->time, d->alert_timer, 15)) {
                     timer_refresh(&d->time, &d->alert_timer);
                     beep_alert(d, 4, false);

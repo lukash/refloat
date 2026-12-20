@@ -2,20 +2,26 @@ Language: Cpp
 IndentWidth: 4
 ColumnLimit: 100
 
-AlignAfterOpenBracket: BlockIndent
+AlignAfterOpenBracket: true
 AlignOperands: DontAlign
 AlignTrailingComments: Never
 AllowAllParametersOfDeclarationOnNextLine: true
 AllowShortEnumsOnASingleLine: false
 AllowShortFunctionsOnASingleLine: false
-AlwaysBreakAfterReturnType: None
 AlwaysBreakBeforeMultilineStrings: true
-BinPackArguments: false
-BinPackParameters: false
-BraceWrapping:
-  AfterControlStatement: MultiLine
+BreakAfterOpenBracketBracedList: true
+BreakAfterOpenBracketFunction: true
+BreakAfterOpenBracketIf: true
+BreakAfterReturnType: None
+BreakBeforeCloseBracketBracedList: true
+BreakBeforeCloseBracketFunction: true
+BreakBeforeCloseBracketIf: true
 InsertBraces: true
 InsertNewlineAtEOF: true
+PackArguments:
+  BinPack: OnePerLine
+PackParameters:
+  BinPack: OnePerLine
 PenaltyReturnTypeOnItsOwnLine: 10000
 SpaceAfterCStyleCast: true
 SpacesBeforeTrailingComments: 2

@@ -15,7 +15,8 @@ jobs:
       - uses: cachix/install-nix-action@v25
       - uses: rrbutani/use-nix-shell-action@v1
         with:
-          flakes: nixpkgs#llvmPackages_18.clang-tools, nixpkgs#pre-commit
+          extraNixOptions: --override-flake nixpkgs github:NixOS/nixpkgs/nixos-26.11
+          flakes: nixpkgs#llvmPackages_23.clang-tools, nixpkgs#pre-commit
 
       - name: Run clang-format
         id: clang-format

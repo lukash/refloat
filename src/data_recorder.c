@@ -126,14 +126,15 @@ void data_recorder_sample(DataRecord *dr, const Data *d, time_t time) {
     uint8_t flags = d->state.sat << 4 | d->footpad.state << 2;
     flags |= d->state.wheelslip << 1 | (d->state.state == STATE_RUNNING);
 
-    Sample sample =
-        {.time = time,
-         .flags = flags,
-         .values = {
+    Sample sample = {
+        .time = time,
+        .flags = flags,
+        .values = {
 #define ARRAY_VALUE(target, id) to_float16(d->target),
-             VISIT_REC(RT_DATA_ALL_ITEMS, ARRAY_VALUE)
+            VISIT_REC(RT_DATA_ALL_ITEMS, ARRAY_VALUE)
 #undef ARRAY_VALUE
-         }};
+        }
+    };
     circular_buffer_push(&dr->buffer, &sample);
 }
 
