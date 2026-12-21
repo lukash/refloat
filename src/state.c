@@ -22,6 +22,7 @@ void state_init(State *state) {
     state->mode = MODE_NORMAL;
     state->sat = SAT_NONE;
     state->stop_condition = STOP_NONE;
+    state->half_switch_rearm = REARM_INACTIVE;
     state->charging = false;
     state->wheelslip = false;
     state->darkride = false;
@@ -30,13 +31,37 @@ void state_init(State *state) {
 void state_stop(State *state, StopCondition stop_condition) {
     state->state = STATE_READY;
     state->stop_condition = stop_condition;
+    // Darkride also uses STOP_SWITCH_HALF to exit when the pads are pressed.
+    state->half_switch_rearm =
+        stop_condition == STOP_SWITCH_HALF && state->mode == MODE_NORMAL && !state->darkride
+        ? REARM_WAIT_RELEASE
+        : REARM_INACTIVE;
     state->wheelslip = false;
 }
 
 void state_engage(State *state) {
     state->state = STATE_RUNNING;
+    state->half_switch_rearm = REARM_INACTIVE;
     state->sat = SAT_CENTERING;
     state->stop_condition = STOP_NONE;
+}
+
+bool state_rearm_ready(State *state, bool delay_elapsed, bool both_pressed) {
+    if (state->half_switch_rearm == REARM_INACTIVE || state->mode != MODE_NORMAL ||
+        state->darkride) {
+        return true;
+    }
+
+    // A press during the delay must not count, even if held until the board levels out.
+    if (!delay_elapsed) {
+        state->half_switch_rearm = REARM_WAIT_RELEASE;
+        return false;
+    }
+    if (!both_pressed) {
+        state->half_switch_rearm = REARM_WAIT_PRESS;
+        return false;
+    }
+    return state->half_switch_rearm == REARM_WAIT_PRESS;
 }
 
 void state_flywheel_off(State *state) {

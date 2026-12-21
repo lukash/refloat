@@ -286,6 +286,7 @@ typedef struct {
     float startup_roll_tolerance;
     float startup_speed;
     float startup_click_current;
+    uint16_t startup_delay_switch_half;
     bool startup_simplestart_enabled;
     bool startup_pushstart_enabled;
     bool startup_dirtylandings_enabled;

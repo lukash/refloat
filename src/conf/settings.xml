@@ -1626,6 +1626,28 @@ p, li { white-space: pre-wrap; }
             <suffix> A</suffix>
             <vTx>1</vTx>
         </startup_click_current>
+        <startup_delay_switch_half>
+            <longName>Half Switch Re-engagement Delay</longName>
+            <type>2</type>
+            <transmittable>1</transmittable>
+            <description>&lt;!DOCTYPE HTML PUBLIC &quot;-//W3C//DTD HTML 4.0//EN&quot; &quot;http://www.w3.org/TR/REC-html40/strict.dtd&quot;&gt;
+&lt;html&gt;&lt;head&gt;&lt;meta name=&quot;qrichtext&quot; content=&quot;1&quot; /&gt;&lt;style type=&quot;text/css&quot;&gt;
+p, li { white-space: pre-wrap; }
+&lt;/style&gt;&lt;/head&gt;&lt;body style=&quot; font-family:'Roboto'; ; font-weight:400; font-style:normal;&quot;&gt;
+&lt;p style=&quot; margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;&quot;&gt;Delay before the board can re-engage, in milliseconds, following a Half Switch Fault. Helps prevent accidental re-engagement during dismounts.&lt;/p&gt;
+&lt;p style=&quot; margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;&quot;&gt;Once the delay has elapsed, at least one sensor must be released before both sensors are pressed again. This also applies to Simple Start and Push Start.&lt;/p&gt;
+&lt;p style=&quot; margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;&quot;&gt;Set to 0 to disable.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</description>
+            <cDefine>CFG_DFLT_STARTUP_DELAY_SWITCH_HALF</cDefine>
+            <editorScale>1</editorScale>
+            <editAsPercentage>0</editAsPercentage>
+            <maxInt>10000</maxInt>
+            <minInt>0</minInt>
+            <showDisplay>0</showDisplay>
+            <stepInt>50</stepInt>
+            <valInt>0</valInt>
+            <suffix> ms</suffix>
+            <vTx>3</vTx>
+        </startup_delay_switch_half>
         <startup_simplestart_enabled>
             <longName>Enable Simple Start</longName>
             <type>5</type>
@@ -4232,6 +4254,7 @@ p, li { white-space: pre-wrap; }
         <ser>bms.cell_lt_threshold</ser>
         <ser>bms.bms_ht_threshold</ser>
         <ser>meta.is_default</ser>
+        <ser>startup_delay_switch_half</ser>
     </SerOrder>
     <Grouping>
         <group>
@@ -4327,6 +4350,7 @@ p, li { white-space: pre-wrap; }
                     <param>startup_speed</param>
                     <param>::sep::Start Options</param>
                     <param>startup_click_current</param>
+                    <param>startup_delay_switch_half</param>
                     <param>startup_simplestart_enabled</param>
                     <param>startup_pushstart_enabled</param>
                     <param>startup_dirtylandings_enabled</param>
